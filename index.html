@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingenio Lúdico - La Física se Vuelve un Juego</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .grid-background {
+            background-image:
+                linear-gradient(to right, rgba(229, 231, 235, 0.5) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(229, 231, 235, 0.5) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .loading-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        /* Estilos para el carrito y notificación */
+        .cart-item-enter {
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        .cart-item-enter-active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .toast-show {
+            transform: translateY(0) !important;
+            opacity: 1 !important;
+        }
+        /* Estilos para scrollbar personalizado en el carrito */
+        #cart-items::-webkit-scrollbar {
+            width: 8px;
+        }
+        #cart-items::-webkit-scrollbar-track {
+            background: #f1f5f9; /* color de fondo del track */
+            border-radius: 10px;
+        }
+        #cart-items::-webkit-scrollbar-thumb {
+            background: #94a3b8; /* color de la barra */
+            border-radius: 10px;
+        }
+        #cart-items::-webkit-scrollbar-thumb:hover {
+            background: #64748b; /* color de la barra al pasar el mouse */
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- BARRA DE NAVEGACIÓN -->
+    <header class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 border-b border-gray-200">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="#home" class="flex items-center space-x-2 nav-link">
+                <svg class="h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M14.25 6.087c0-.594.484-1.078 1.078-1.078h.586c.594 0 1.078.484 1.078 1.078v.586c0 .594-.484 1.078-1.078 1.078h-.586c-.594 0-1.078-.484-1.078-1.078v-.586ZM14.25 11.413c0-.594.484-1.078 1.078-1.078h.586c.594 0 1.078.484 1.078 1.078v.586c0 .594-.484 1.078-1.078 1.078h-.586c-.594 0-1.078-.484-1.078-1.078v-.586ZM14.25 16.738c0-.594.484-1.078 1.078-1.078h.586c.594 0 1.078.484 1.078 1.078v.586c0 .594-.484 1.078-1.078 1.078h-.586c-.594 0-1.078-.484-1.078-1.078v-.586Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h12A2.25 2.25 0 0 1 20.25 6v12A2.25 2.25 0 0 1 18 20.25H6A2.25 2.25 0 0 1 3.75 18V6Z" /></svg>
+                <span class="text-xl font-bold text-gray-900">Ingenio Lúdico</span>
+            </a>
+            <nav class="hidden md:flex items-center space-x-8">
+                <a href="#clases" class="text-gray-600 hover:text-blue-600 font-semibold nav-link">Nuestras Clases</a>
+                <a href="#tienda" class="text-gray-600 hover:text-blue-600 font-semibold nav-link">Tienda</a>
+                <a href="#para-educadores" class="text-gray-600 hover:text-blue-600 font-semibold nav-link">Para Educadores</a>
+                <a href="#sobre-nosotros" class="text-gray-600 hover:text-blue-600 font-semibold nav-link">Sobre Nosotros</a>
+            </nav>
+            <div class="flex items-center space-x-4">
+                <a href="#" class="text-gray-600 hover:text-blue-600"><svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg></a>
+                <a href="#" id="cart-icon" class="text-gray-600 hover:text-blue-600 relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4z" /></svg>
+                    <span id="cart-count" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center hidden">0</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <!-- CONTENEDOR DE PÁGINA: INICIO -->
+        <div id="page-home" class="page-content">
+            <div class="grid-background"><div class="container mx-auto px-6 py-20 md:py-32 text-center"><h1 class="text-4xl md:text-6xl font-bold text-gray-900 leading-tight">¿Pensaste que la Física era difícil y aburrida?</h1><p class="mt-6 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">Te mostraremos una forma totalmente diferente y mucho más divertida de entenderla. Llevamos a tu aula talleres prácticos con juguetes que convierten conceptos complejos en una experiencia inolvidable.</p><div class="mt-8 flex justify-center space-x-4"><a href="#clases" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full hover:bg-blue-700 transition duration-300 nav-link">Ver Nuestras Clases</a><a href="#tienda" class="bg-white text-blue-600 font-bold py-3 px-8 rounded-full border border-blue-200 hover:bg-blue-50 transition duration-300 nav-link">Comprar Kits</a></div></div></div>
+            <div class="bg-white py-20 md:py-24"><div class="container mx-auto px-6"><div class="text-center mb-16"><h2 class="text-3xl md:text-4xl font-bold text-gray-900">Así es como la Física cobra vida</h2><p class="mt-4 text-lg text-gray-600">Un método en tres pasos que despierta la curiosidad y construye conocimiento real.</p></div><div class="grid md:grid-cols-3 gap-12 text-center"><div class="flex flex-col items-center"><div class="flex items-center justify-center h-16 w-16 bg-yellow-400 text-white font-bold text-2xl rounded-full mb-4">1</div><h3 class="text-2xl font-bold mb-2">Descubre Jugando</h3><p class="text-gray-600">Llevamos a tu escuela talleres fascinantes. Con balanzas, rampas y catapultas, los estudiantes <strong>aprenden haciendo</strong> y ven conceptos como el torque o las leyes de Newton en plena acción.</p><img src="https://i.pinimg.com/736x/e8/c1/60/e8c16047291b118d240dada714426ef3.jpg" alt="Alumnos jugando con una balanza matemática en clase." class="mt-6 rounded-lg shadow-md w-full max-w-xs object-cover h-64"></div><div class="flex flex-col items-center"><div class="flex items-center justify-center h-16 w-16 bg-yellow-400 text-white font-bold text-2xl rounded-full mb-4">2</div><h3 class="text-2xl font-bold mb-2">Experimenta sin Límites</h3><p class="text-gray-600">¿Te picó la curiosidad? La aventura no termina en clase. Con nuestros kits didácticos, los alumnos pueden <strong>seguir jugando, modificando y creando</strong> en casa, afianzando el conocimiento a su propio ritmo.</p><img src="https://i.pinimg.com/736x/18/a4/21/18a4213866cfff71f4c3ee5147153bbf.jpg" alt="Niños jugando con una catapulta en el patio de la escuela." class="mt-6 rounded-lg shadow-md w-full max-w-xs object-cover h-64"></div><div class="flex flex-col items-center"><div class="flex items-center justify-center h-16 w-16 bg-yellow-400 text-white font-bold text-2xl rounded-full mb-4">3</div><h3 class="text-2xl font-bold mb-2">Aplica en tu Día a Día</h3><p class="text-gray-600">Conecta la teoría con el mundo real. A través de videos y guías, revelamos cómo la física que juegan explica <strong>por qué un puente no se cae</strong> o <strong>cómo un auto de carreras toma una curva</strong>.</p><img src="https://i.pinimg.com/736x/ae/9d/04/ae9d04a199a26eebb36c3f36a00d935c.jpg" alt="Niño viendo un video educativo en una tablet." class="mt-6 rounded-lg shadow-md w-full max-w-xs object-cover h-64"></div></div></div></div>
+            <div class="py-20 md:py-24 bg-gray-50"><div class="container mx-auto px-6"><div class="text-center mb-16"><h2 class="text-3xl md:text-4xl font-bold text-gray-900">Despierta tu Ingenio con IA ✨</h2><p class="mt-4 text-lg text-gray-600">¿Ya tienes nuestros kits? ¡La diversión no para! Pide a nuestra IA creativa que te sugiera un nuevo desafío.</p></div><div class="grid md:grid-cols-3 gap-8"><div class="bg-white p-8 rounded-lg shadow-lg flex flex-col border border-gray-200"><img src="https://placehold.co/400x300/3B82F6/FFFFFF?text=Balanza+Matem%C3%A1tica" alt="Balanza Matemática" class="rounded-md mb-4"><h3 class="text-2xl font-bold mb-2">La Balanza del Equilibrio</h3><p class="text-gray-600 mb-6 flex-grow">Descubre el secreto del torque y el equilibrio de fuerzas.</p><button id="btn-balanza" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-full hover:bg-blue-700 transition duration-300 flex items-center justify-center disabled:bg-blue-400 disabled:cursor-not-allowed">✨ Generar Nuevo Experimento</button><div id="result-balanza" class="mt-4 p-4 bg-blue-50 rounded-md border border-blue-200 text-left hidden"></div></div><div class="bg-white p-8 rounded-lg shadow-lg flex flex-col border border-gray-200"><img src="https://placehold.co/400x300/10B981/FFFFFF?text=Carros+y+Rampas" alt="Carros y Rampas" class="rounded-md mb-4"><h3 class="text-2xl font-bold mb-2">Carrera de Leyes</h3><p class="text-gray-600 mb-6 flex-grow">Comprende la inercia y la aceleración con carros y rampas.</p><button id="btn-carros" class="w-full bg-emerald-500 text-white font-bold py-3 px-6 rounded-full hover:bg-emerald-600 transition duration-300 flex items-center justify-center disabled:bg-emerald-300 disabled:cursor-not-allowed">✨ Generar Nuevo Experimento</button><div id="result-carros" class="mt-4 p-4 bg-emerald-50 rounded-md border border-emerald-200 text-left hidden"></div></div><div class="bg-white p-8 rounded-lg shadow-lg flex flex-col border border-gray-200"><img src="https://placehold.co/400x300/F97316/FFFFFF?text=Catapulta" alt="Catapulta" class="rounded-md mb-4"><h3 class="text-2xl font-bold mb-2">¡Lanzamiento Parabólico!</h3><p class="text-gray-600 mb-6 flex-grow">Aprende sobre ángulos y trayectorias lanzando proyectiles.</p><button id="btn-catapulta" class="w-full bg-orange-500 text-white font-bold py-3 px-6 rounded-full hover:bg-orange-600 transition duration-300 flex items-center justify-center disabled:bg-orange-300 disabled:cursor-not-allowed">✨ Generar Nuevo Experimento</button><div id="result-catapulta" class="mt-4 p-4 bg-orange-50 rounded-md border border-orange-200 text-left hidden"></div></div></div></div></div>
+        </div>
+
+        <!-- CONTENEDOR DE PÁGINA: TIENDA -->
+        <div id="page-tienda" class="page-content hidden">
+            <div class="bg-white py-20 md:py-24">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-16">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Tienda de Kits Didácticos</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">Lleva la aventura de la física a casa. Cada kit está diseñado para inspirar curiosidad y horas de aprendizaje práctico.</p>
+                        <div class="mt-6 bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-4 max-w-2xl mx-auto rounded-r-lg">
+                            <p class="font-bold">¡Atención!</p>
+                            <p>Todos nuestros artículos se fabrican con esmero bajo pedido. El plazo de entrega es de 5 a 10 días hábiles.</p>
+                        </div>
+                    </div>
+                    <div id="product-list" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                        <!-- Los productos se insertarán aquí por JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTENEDOR DE PÁGINA: PARA EDUCADORES -->
+        <div id="page-para-educadores" class="page-content hidden"><div class="bg-blue-50 py-20 md:py-24"><div class="container mx-auto px-6"><div class="text-center mb-16 max-w-4xl mx-auto"><h2 class="text-3xl md:text-4xl font-bold text-blue-900">Un Recurso para Mentes que Inspiran</h2><p class="mt-4 text-lg text-blue-800">Ustedes, los educadores, son el pilar sobre el que se construye el futuro. Su labor de encender la chispa del conocimiento es la fuerza más poderosa para transformar la sociedad. Gracias por su dedicación y por creer en el potencial de cada estudiante.</p></div><div class="bg-white p-8 md:p-12 rounded-lg shadow-xl"><div class="grid md:grid-cols-2 gap-12 items-center"><div><h3 class="text-2xl font-bold text-gray-900 mb-4">¿Necesitas un impulso en tu clase de Física?</h3><p class="text-gray-700 mb-4">Sabemos que enseñar es un reto constante y que encontrar nuevas formas de motivar a los alumnos es clave. ¡Estamos aquí para ayudarte! No dudes en pedirnos apoyo contratando una de nuestras clases magistrales. Llevaremos la energía, los materiales y la metodología probada a tu aula, incluyendo un kit completo de nuestros tres juguetes actuales (¡y pronto vendrán más!).</p><a href="#clases" class="nav-link bg-blue-600 text-white font-bold py-3 px-6 rounded-full hover:bg-blue-700 transition duration-300 inline-block">Contratar una Clase</a></div><div><img src="https://observatorio.tec.mx/wp-content/uploads/2022/05/maestroprofesorinstructor.jpeg" alt="Profesor sonriendo en su clase." class="rounded-lg shadow-md w-full h-auto"></div></div><hr class="my-12 border-gray-200"><div><h3 class="text-2xl font-bold text-gray-900 mb-2 text-center">Guía para el Educador: ¡Convierte tu Kit en una Aventura!</h3><p class="text-gray-600 mb-10 text-center max-w-3xl mx-auto">Si ya tienes uno de nuestros kits, ¡felicidades! Estás a un paso de crear una clase memorable. Aquí te dejamos estrategias, lenguaje y tips para despertar el interés de tus alumnos.</p><div class="grid lg:grid-cols-3 gap-8"><div class="p-6 bg-gray-50 rounded-lg border border-gray-200"><h4 class="font-bold text-xl mb-3 text-blue-900">Estrategias Clave</h4><ul class="space-y-4 text-gray-700"><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-blue-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Aprendizaje Basado en el Juego:</strong> No es solo un juguete, es una herramienta. Propón retos, misiones o competencias. "¿Quién logra el equilibrio perfecto?" o "¿Qué equipo lanza más lejos?".</span></li><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-blue-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Conexión con lo Cotidiano:</strong> Antes de explicar la teoría, pregunta: "¿Por qué un subibaja funciona así?" o "¿Cómo es que un futbolista le da efecto al balón?". Conecta el juego con sus vidas.</span></li><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-blue-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Fomenta la Experimentación:</strong> Anima el "error" como parte del descubrimiento. "¿Qué pasa si ponemos más peso aquí? ¿Y si la rampa es más inclinada?". Deja que ellos mismos encuentren las respuestas.</span></li></ul></div><div class="p-6 bg-gray-50 rounded-lg border border-gray-200"><h4 class="font-bold text-xl mb-3 text-emerald-900">Lenguaje que Conecta</h4><ul class="space-y-4 text-gray-700"><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Pregunta, no solo afirmes:</strong> En lugar de "Esto es el torque", prueba con "¿Alguna vez han intentado abrir una puerta empujando cerca de las bisagras? ¿Es fácil? ¡Eso es el torque en acción!".</span></li><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Simplifica sin perder la esencia:</strong> La gravedad no es "la curvatura del espacio-tiempo", es "la fuerza invisible que nos mantiene pegados al suelo y hace que las cosas caigan". Usa analogías poderosas.</span></li><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-emerald-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Transmite tu entusiasmo:</strong> Tu pasión es contagiosa. Usa un tono enérgico y muestra tu propia fascinación. "¡Esto es increíble! ¿Vieron cómo se equilibró?".</span></li></ul></div><div class="p-6 bg-gray-50 rounded-lg border border-gray-200"><h4 class="font-bold text-xl mb-3 text-orange-900">Tips para tus Kits</h4><ul class="space-y-4 text-gray-700"><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Con la Balanza:</strong> Inicia con exploración libre. Luego, crea "retos de equilibrio" usando objetos del aula (gomas, sacapuntas) y pídeles que predigan el resultado.</span></li><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Con Carros y Rampas:</strong> Organiza carreras. Pide que modifiquen variables: ¿qué pasa si el carro lleva más peso? ¿Y si la rampa es menos inclinada? Así descubrirán la fricción y la aceleración.</span></li><li class="flex items-start"><svg class="w-5 h-5 mr-3 mt-1 text-orange-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path></svg><span><strong>Con la Catapulta:</strong> Coloca un objetivo (un vaso de plástico, una caja). Rétalos a ajustar el ángulo y la fuerza para dar en el blanco. ¡Convierte la clase en una competencia de precisión!</span></li></ul></div></div></div></div></div></div></div>
+        <div id="page-sobre-nosotros" class="page-content hidden"><div class="bg-white py-20 md:py-24"><div class="container mx-auto px-6"><div class="text-center mb-16"><h2 class="text-3xl md:text-4xl font-bold text-gray-900">¿Quiénes están detrás de la magia?</h2><p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">Un equipo con una misión: demostrar que aprender física es una aventura.</p></div><div class="max-w-5xl mx-auto grid md:grid-cols-2 gap-12 items-center"><div class="order-2 md:order-1"><h3 class="text-2xl font-bold mb-4 text-gray-900">Jóvenes ingenieros, futuros educadores.</h3><p class="text-gray-700 mb-4">Somos un grupo de estudiantes de la <strong>Universidad de las Fuerzas Armadas (ESPE)</strong>, apasionados por la ciencia y la tecnología. Venimos de distintas carreras, como <strong>Ingeniería Mecánica y de Software</strong>, y hemos unido nuestras habilidades con un solo propósito: revolucionar la forma en que las nuevas generaciones se acercan a la física.</p><p class="text-gray-700 mb-4">¿Recuerdas pensar que lo aprendido en clase no tenía aplicación práctica? ¡Queremos cambiar eso! Creemos que el aprendizaje más poderoso nace de la curiosidad y el juego. Por eso, diseñamos experimentos y juguetes que no solo explican la teoría, sino que la hacen tangible, emocionante y, sobre todo, divertida.</p><p class="text-gray-700">Combinamos el rigor de la ingeniería con un lenguaje sencillo y técnicas didácticas que conectan cada concepto con el mundo real. Porque la física no está solo en los libros; está en cada salto, cada lanzamiento y cada objeto que nos rodea.</p></div><div class="order-1 md:order-2"><img src="https://i.pinimg.com/736x/66/d1/6d/66d16d37da4a355ff2a7684ddaf0f369.jpg" alt="Foto del equipo de estudiantes de ingeniería de la ESPE." class="rounded-lg shadow-xl w-full h-auto"></div></div></div></div></div>
+        
+        <!-- CONTENEDOR DE PÁGINA: NUESTRAS CLASES -->
+        <div id="page-clases" class="page-content hidden">
+            <div class="bg-white py-20 md:py-24">
+                <div class="container mx-auto px-6">
+                    <div class="text-center mb-16">
+                        <h2 class="text-3xl md:text-4xl font-bold text-gray-900">Nuestras Clases Magistrales</h2>
+                        <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">Llevamos la emoción de la física directamente a tu aula con talleres interactivos y prácticos.</p>
+                        <!-- MENSAJE DE OFERTA -->
+                        <div class="mt-8 mb-12 bg-emerald-100 border-l-4 border-emerald-500 text-emerald-800 p-4 max-w-3xl mx-auto rounded-r-lg shadow text-left">
+                            <p class="font-bold">¡Oferta Especial!</p>
+                            <p>Al contratar cualquiera de nuestras clases magistrales, te llevas <strong>completamente gratis</strong> uno de nuestros kits didácticos a tu elección.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-12 max-w-4xl mx-auto">
+                        <!-- Tema 1: Leyes de Newton -->
+                        <div class="bg-gray-50 p-8 rounded-lg shadow-md border border-gray-300">
+                            <h3 class="text-2xl font-bold text-blue-800 mb-3">Leyes de Newton: El Movimiento Desvelado</h3>
+                            <p class="text-gray-700 mb-4">¿Por qué nos vamos hacia adelante cuando un auto frena de golpe? ¿Por qué cuesta más empujar un mueble pesado que uno liviano? Las Leyes de Newton tienen todas las respuestas y las descubriremos con nuestros carros y rampas.</p>
+                            <ul class="list-disc list-inside space-y-1 text-gray-600">
+                                <li><strong>Inercia (Primera Ley):</strong> La tendencia de los objetos a seguir como están.</li>
+                                <li><strong>Fuerza y Aceleración (Segunda Ley):</strong> La relación entre empujar algo y cómo se mueve.</li>
+                                <li><strong>Acción y Reacción (Tercera Ley):</strong> Para cada acción, hay una reacción igual y opuesta.</li>
+                            </ul>
+                        </div>
+                        <!-- Tema 2: Diagramas de Cuerpo Libre -->
+                        <div class="bg-gray-50 p-8 rounded-lg shadow-md border border-gray-300">
+                            <h3 class="text-2xl font-bold text-emerald-800 mb-3">Diagramas de Cuerpo Libre: Dibujando las Fuerzas</h3>
+                            <p class="text-gray-700 mb-4">Es como dibujar el "mapa de fuerzas" de un objeto. Aprenderemos a identificar todas las fuerzas invisibles que actúan sobre un objeto (como la gravedad, el empuje, la fricción) para entender por qué se mueve, o por qué se queda quieto.</p>
+                             <ul class="list-disc list-inside space-y-1 text-gray-600">
+                                <li>Identificación de fuerzas: Gravedad, Normal, Tensión, Fricción.</li>
+                                <li>Representación gráfica con vectores.</li>
+                                <li>Análisis de equilibrio y movimiento.</li>
+                            </ul>
+                        </div>
+                        <!-- Tema 3: MRU y MRUV -->
+                        <div class="bg-gray-50 p-8 rounded-lg shadow-md border border-gray-300">
+                            <h3 class="text-2xl font-bold text-orange-800 mb-3">MRU y MRUV: El Lenguaje de la Velocidad</h3>
+                            <p class="text-gray-700 mb-4">Estudiaremos cómo se mueven los objetos. El Movimiento Rectilíneo Uniforme (MRU) es cuando algo viaja a velocidad constante, ¡sin acelerar! El Movimiento Rectilíneo Uniformemente Variado (MRUV) es cuando la velocidad cambia, como cuando un carro acelera o frena.</p>
+                             <ul class="list-disc list-inside space-y-1 text-gray-600">
+                                <li>Posición, velocidad y aceleración.</li>
+                                <li>Diferencia entre velocidad constante y aceleración constante.</li>
+                                <li>Aplicación en el movimiento de la catapulta y los carros.</li>
+                            </ul>
+                        </div>
+                        <!-- Tema 4: Torque -->
+                        <div class="bg-gray-50 p-8 rounded-lg shadow-md border border-gray-300">
+                            <h3 class="text-2xl font-bold text-purple-800 mb-3">Torque: La Fuerza que Hace Girar al Mundo</h3>
+                            <p class="text-gray-700 mb-4">¿Por qué la manija de una puerta está en el extremo opuesto a las bisagras? ¡Por el torque! Es la fuerza que provoca que las cosas giren. Con nuestra balanza matemática, veremos cómo la distancia y la fuerza se combinan para crear equilibrio o movimiento rotacional.</p>
+                             <ul class="list-disc list-inside space-y-1 text-gray-600">
+                                <li>Concepto de palanca y brazo de fuerza.</li>
+                                <li>Equilibrio rotacional y centro de gravedad.</li>
+                                <li>Aplicaciones en herramientas, subibajas y mucho más.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-16">
+                        <button id="open-booking-modal-btn" class="bg-blue-600 text-white font-bold py-4 px-10 rounded-full hover:bg-blue-700 transition duration-300 text-lg">¡Quiero una Clase en mi Escuela!</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL DE CONTRATACIÓN DE CLASE -->
+    <div id="booking-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-2xl mx-4 flex flex-col">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="text-2xl font-bold">Solicitar Cotización de Clase</h3>
+                <button id="close-booking-modal-btn" class="text-gray-500 hover:text-gray-800 text-3xl leading-none">&times;</button>
+            </div>
+            <form id="booking-form" class="p-6 max-h-[70vh] overflow-y-auto space-y-4">
+                <div><label class="block text-sm font-medium text-gray-700">Tema(s) de la clase</label><select id="booking-tema" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required><option>Leyes de Newton</option><option>Diagramas de Cuerpo Libre</option><option>MRU y MRUV</option><option>Torque</option><option>Todos los temas</option></select></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-gray-700">Duración (horas)</label><input type="number" id="booking-duracion" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" min="1" max="8" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Número de alumnos</label><input type="number" id="booking-alumnos" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" min="1" required></div>
+                </div>
+                <div><label class="block text-sm font-medium text-gray-700">Nivel de educación</label><select id="booking-nivel" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required><option>Primaria (4to-7mo)</option><option>Secundaria (8vo-10mo)</option><option>Bachillerato</option></select></div>
+                <div><label class="block text-sm font-medium text-gray-700">Nombre de la institución</label><input type="text" id="booking-institucion" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required></div>
+                <div><label class="block text-sm font-medium text-gray-700">Dirección de la institución</label><input type="text" id="booking-direccion" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-gray-700">Fecha de la clase</label><input type="date" id="booking-fecha" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Hora de la clase</label><input type="time" id="booking-hora" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><label class="block text-sm font-medium text-gray-700">Nombre de contacto</label><input type="text" id="booking-contacto-nombre" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required></div>
+                    <div><label class="block text-sm font-medium text-gray-700">Número de contacto</label><input type="tel" id="booking-contacto-numero" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" required></div>
+                </div>
+                <div class="pt-4">
+                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition duration-300">Cotizar y Añadir al Carrito</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DEL CARRITO -->
+    <div id="cart-modal" class="fixed inset-0 bg-black bg-opacity-50 z-[60] hidden flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-2xl mx-4 flex flex-col">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h3 class="text-2xl font-bold">Tu Carrito de Compras</h3>
+                <button id="close-cart-btn" class="text-gray-500 hover:text-gray-800 text-3xl leading-none">&times;</button>
+            </div>
+            <div id="cart-items" class="p-6 max-h-96 overflow-y-auto flex-grow">
+                <!-- Los artículos del carrito se insertarán aquí -->
+            </div>
+            <div class="p-6 bg-gray-50 rounded-b-lg">
+                <div class="mb-4">
+                    <label for="coupon-code" class="block text-sm font-medium text-gray-700 mb-1">Cupón de Descuento</label>
+                    <div class="flex">
+                        <input type="text" id="coupon-code" class="flex-grow rounded-l-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500" placeholder="Escribe tu cupón">
+                        <button id="apply-coupon-btn" class="bg-gray-600 text-white px-4 rounded-r-md hover:bg-gray-700 transition">Aplicar</button>
+                    </div>
+                    <p id="coupon-message" class="text-sm mt-2 h-5"></p>
+                </div>
+                <div id="cart-summary">
+                    <!-- El resumen del total se insertará aquí -->
+                </div>
+                <button class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition duration-300 mt-4">Proceder al Pago</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- NOTIFICACIÓN TOAST -->
+    <div id="toast-notification" class="fixed bottom-5 right-5 bg-green-500 text-white py-3 px-6 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 ease-out z-[70]">
+        <!-- El mensaje se insertará aquí -->
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-gray-800 text-white"><div class="container mx-auto px-6 py-12"><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><h4 class="font-bold mb-4">Ingenio Lúdico</h4><p class="text-gray-400 text-sm">Haciendo la física accesible y divertida para la próxima generación de innovadores.</p></div><div><h4 class="font-bold mb-4">Explorar</h4><ul class="space-y-2 text-sm"><li><a href="#clases" class="text-gray-400 hover:text-white nav-link">Clases</a></li><li><a href="#tienda" class="text-gray-400 hover:text-white nav-link">Tienda</a></li><li><a href="#" class="text-gray-400 hover:text-white">Blog</a></li></ul></div><div><h4 class="font-bold mb-4">Soporte</h4><ul class="space-y-2 text-sm"><li><a href="#" class="text-gray-400 hover:text-white">Contacto</a></li><li><a href="#" class="text-gray-400 hover:text-white">Preguntas Frecuentes</a></li><li><a href="#para-educadores" class="text-gray-400 hover:text-white nav-link">Para Colegios</a></li></ul></div><div><h4 class="font-bold mb-4">Síguenos</h4><div class="flex space-x-4"></div></div></div><div class="mt-12 border-t border-gray-700 pt-6 text-center text-sm text-gray-500"><p>&copy; 2025 Ingenio Lúdico. Todos los derechos reservados.</p></div></div></footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DATOS DE PRODUCTOS ---
+            const products = [
+                { id: 1, name: 'Kit Balanza Matemática', price: 20.00, image: 'https://placehold.co/600x400/3B82F6/FFFFFF?text=Kit+Balanza', description: 'Fabricado en madera, incluye fichas de 5 y 10 gramos para explorar el torque y el equilibrio de forma intuitiva y visual.' },
+                { id: 2, name: 'Kit Carros y Rampas', price: 25.00, image: 'https://placehold.co/600x400/10B981/FFFFFF?text=Kit+Carros', description: 'Incluye 5 carros de madera con pesos calibrados (5, 10, 25, 30g) y piezas para armar rampas de distintas alturas y ángulos.' },
+                { id: 3, name: 'Kit Catapulta de Precisión', price: 30.00, image: 'https://placehold.co/600x400/F97316/FFFFFF?text=Kit+Catapulta', description: 'Construye tu propia catapulta de madera y experimenta con 3 proyectiles de distinto peso (5, 10, 15g) para dominar el movimiento parabólico.' },
+            ];
+
+            // --- LÓGICA DE LA TIENDA ---
+            const productListContainer = document.getElementById('product-list');
+            if (productListContainer) {
+                products.forEach(product => {
+                    const productCard = `
+                        <div class="bg-white rounded-lg shadow-md border border-gray-200 flex flex-col overflow-hidden">
+                            <img src="${product.image}" alt="" class="w-full h-56 object-cover">
+                            <div class="p-6 flex flex-col flex-grow">
+                                <h3 class="text-xl font-bold text-gray-900 mb-2">${product.name}</h3>
+                                <p class="text-gray-600 mb-4 flex-grow">${product.description}</p>
+                                <div class="flex justify-between items-center mb-4">
+                                    <span class="text-2xl font-bold text-blue-600">$${product.price.toFixed(2)}</span>
+                                </div>
+                                <button data-product-id="${product.id}" class="add-to-cart-btn mt-auto w-full bg-gray-800 text-white font-semibold py-3 px-6 rounded-lg hover:bg-gray-900 transition duration-300">Añadir al Carrito</button>
+                            </div>
+                        </div>
+                    `;
+                    productListContainer.innerHTML += productCard;
+                });
+            }
+
+            // --- LÓGICA DEL CARRITO Y NOTIFICACIONES ---
+            let cart = [];
+            let discount = 0;
+            const validCoupon = "FISICA10";
+            let toastTimeout;
+
+            const cartIcon = document.getElementById('cart-icon');
+            const cartModal = document.getElementById('cart-modal');
+            const closeCartBtn = document.getElementById('close-cart-btn');
+            const cartItemsContainer = document.getElementById('cart-items');
+            const cartSummaryEl = document.getElementById('cart-summary');
+            const cartCountEl = document.getElementById('cart-count');
+            const applyCouponBtn = document.getElementById('apply-coupon-btn');
+            const couponCodeInput = document.getElementById('coupon-code');
+            const couponMessageEl = document.getElementById('coupon-message');
+            const toastEl = document.getElementById('toast-notification');
+
+            function showToast(message) {
+                clearTimeout(toastTimeout);
+                toastEl.textContent = message;
+                toastEl.classList.add('toast-show');
+                toastTimeout = setTimeout(() => {
+                    toastEl.classList.remove('toast-show');
+                }, 3000);
+            }
+
+            function updateCart() {
+                cartItemsContainer.innerHTML = '';
+                let subtotal = 0;
+                let totalItems = 0;
+
+                if (cart.length === 0) {
+                    cartItemsContainer.innerHTML = '<p class="text-gray-500 text-center py-8">Tu carrito está vacío.</p>';
+                } else {
+                    cart.forEach(item => {
+                        let itemEl = '';
+                        if (item.type === 'class') {
+                            totalItems += 1; // Contar la clase como 1 item
+                            itemEl = `
+                                <div class="flex justify-between items-center mb-4 pb-4 border-b last:border-b-0 cart-item-enter">
+                                    <div>
+                                        <h4 class="font-semibold">Clase Contratada</h4>
+                                        <p class="text-gray-500 text-sm">Tema: ${item.tema}</p>
+                                        <p class="text-gray-500 text-sm">Fecha: ${item.fecha}</p>
+                                        <button data-product-id="${item.id}" class="remove-item-btn text-red-500 hover:text-red-700 text-xs font-semibold">Quitar</button>
+                                    </div>
+                                    <span class="font-semibold">Cotización</span>
+                                </div>
+                            `;
+                        } else {
+                            subtotal += item.price * item.quantity;
+                            totalItems += item.quantity;
+                            itemEl = `
+                                <div class="flex justify-between items-center mb-4 pb-4 border-b last:border-b-0 cart-item-enter">
+                                    <div class="flex items-center">
+                                        <img src="${item.image}" alt="" class="w-16 h-16 object-cover rounded-md mr-4">
+                                        <div>
+                                            <h4 class="font-semibold">${item.name}</h4>
+                                            <p class="text-gray-500 text-sm">$${item.price.toFixed(2)}</p>
+                                            <button data-product-id="${item.id}" class="remove-item-btn text-red-500 hover:text-red-700 text-xs font-semibold">Quitar</button>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center">
+                                        <button data-product-id="${item.id}" class="decrease-quantity-btn px-2 py-1 border rounded-l-md hover:bg-gray-100">-</button>
+                                        <span class="px-4 py-1 border-t border-b">${item.quantity}</span>
+                                        <button data-product-id="${item.id}" class="increase-quantity-btn px-2 py-1 border rounded-r-md hover:bg-gray-100">+</button>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                        const cartItemEl = document.createElement('div');
+                        cartItemEl.innerHTML = itemEl;
+                        cartItemsContainer.appendChild(cartItemEl);
+                        setTimeout(() => cartItemEl.firstElementChild.classList.add('cart-item-enter-active'), 10);
+                    });
+                }
+                
+                const discountAmount = subtotal * discount;
+                const total = subtotal - discountAmount;
+
+                cartSummaryEl.innerHTML = `
+                    <div class="flex justify-between items-center text-gray-600">
+                        <span>Subtotal (Productos):</span>
+                        <span>$${subtotal.toFixed(2)}</span>
+                    </div>
+                    ${discount > 0 ? `
+                    <div class="flex justify-between items-center text-green-600">
+                        <span>Descuento (${(discount * 100).toFixed(0)}%):</span>
+                        <span>-$${discountAmount.toFixed(2)}</span>
+                    </div>` : ''}
+                    <div class="flex justify-between items-center text-xl font-bold mt-2 pt-2 border-t">
+                        <span>Total (Productos):</span>
+                        <span class="text-blue-600">$${total.toFixed(2)}</span>
+                    </div>
+                    ${cart.some(item => item.type === 'class') ? `<p class="text-sm text-gray-600 mt-2">El costo de la clase se enviará en la cotización.</p>` : ''}
+                `;
+
+                cartCountEl.textContent = totalItems;
+                cartCountEl.classList.toggle('hidden', totalItems === 0);
+            }
+
+            cartItemsContainer.addEventListener('click', (e) => {
+                const productId = parseInt(e.target.dataset.productId);
+                if (!productId) return;
+
+                const itemInCart = cart.find(item => item.id === productId);
+                if (!itemInCart) return;
+
+                if (e.target.classList.contains('increase-quantity-btn')) {
+                    itemInCart.quantity++;
+                } else if (e.target.classList.contains('decrease-quantity-btn')) {
+                    if (itemInCart.quantity > 1) {
+                        itemInCart.quantity--;
+                    } else {
+                        cart = cart.filter(item => item.id !== productId);
+                    }
+                } else if (e.target.classList.contains('remove-item-btn')) {
+                    cart = cart.filter(item => item.id !== productId);
+                }
+                updateCart();
+            });
+            
+            applyCouponBtn.addEventListener('click', () => {
+                if (couponCodeInput.value.trim().toUpperCase() === validCoupon) {
+                    discount = 0.10; // 10% de descuento
+                    couponMessageEl.textContent = '¡Cupón aplicado con éxito!';
+                    couponMessageEl.className = 'text-sm mt-2 text-green-600';
+                } else {
+                    discount = 0;
+                    couponMessageEl.textContent = 'El cupón no es válido.';
+                    couponMessageEl.className = 'text-sm mt-2 text-red-600';
+                }
+                updateCart();
+            });
+
+            document.body.addEventListener('click', (event) => {
+                if (event.target.classList.contains('add-to-cart-btn')) {
+                    const productId = parseInt(event.target.dataset.productId);
+                    const product = products.find(p => p.id === productId);
+                    const existingItem = cart.find(item => item.id === productId);
+                    if (existingItem) {
+                        existingItem.quantity++;
+                    } else {
+                        cart.push({ ...product, quantity: 1, type: 'product' });
+                    }
+                    updateCart();
+                    showToast(`¡${product.name} se agregó al carrito!`);
+                }
+            });
+
+            cartIcon.addEventListener('click', (e) => { e.preventDefault(); cartModal.classList.remove('hidden'); updateCart(); });
+            closeCartBtn.addEventListener('click', () => cartModal.classList.add('hidden'));
+            cartModal.addEventListener('click', (e) => { if (e.target === cartModal) { cartModal.classList.add('hidden'); } });
+            
+            // --- LÓGICA DEL MODAL DE CONTRATACIÓN ---
+            const bookingModal = document.getElementById('booking-modal');
+            const openBookingBtn = document.getElementById('open-booking-modal-btn');
+            const closeBookingBtn = document.getElementById('close-booking-modal-btn');
+            const bookingForm = document.getElementById('booking-form');
+
+            openBookingBtn.addEventListener('click', () => bookingModal.classList.remove('hidden'));
+            closeBookingBtn.addEventListener('click', () => bookingModal.classList.add('hidden'));
+            bookingModal.addEventListener('click', (e) => { if (e.target === bookingModal) { bookingModal.classList.add('hidden'); } });
+
+            bookingForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const tema = document.getElementById('booking-tema').value;
+                const fecha = document.getElementById('booking-fecha').value;
+                
+                const classBooking = {
+                    id: Date.now(), // ID único para la cotización
+                    type: 'class',
+                    tema: tema,
+                    fecha: fecha,
+                };
+                cart.push(classBooking);
+                updateCart();
+                bookingModal.classList.add('hidden');
+                showToast('¡Solicitud de clase añadida al carrito!');
+                bookingForm.reset();
+            });
+
+            // --- LÓGICA DE NAVEGACIÓN SPA ---
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pageContents = document.querySelectorAll('.page-content');
+            function showPage(pageId) {
+                pageContents.forEach(page => page.classList.toggle('hidden', page.id !== pageId));
+                window.scrollTo(0, 0);
+            }
+            navLinks.forEach(link => {
+                link.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+                    showPage('page-' + targetId);
+                });
+            });
+            showPage('page-home');
+
+            // --- LÓGICA DE GEMINI API ---
+            const generators = [
+                { buttonId: 'btn-balanza', resultId: 'result-balanza', prompt: 'Eres un profesor de física divertido y creativo para niños de entre 8 y 12 años. Genera una idea de experimento nueva, corta, simple y segura usando una balanza matemática de juguete para explicar el concepto de torque. El experimento debe tener un título creativo y ser descrito en 2 o 3 pasos sencillos y numerados. Usa un tono amigable y emocionante. La respuesta debe estar en español y ser solo el texto del experimento.' },
+                { buttonId: 'btn-carros', resultId: 'result-carros', prompt: 'Eres un profesor de física divertido y creativo para niños de entre 8 y 12 años. Genera una idea de experimento nueva, corta, simple y segura usando carritos de juguete y rampas para explicar una de las Leyes de Newton (inercia, fuerza o acción-reacción). El experimento debe tener un título creativo y ser descrito en 2 o 3 pasos sencillos y numerados. Usa un tono amigable y emocionante. La respuesta debe estar en español y ser solo el texto del experimento.' },
+                { buttonId: 'btn-catapulta', resultId: 'result-catapulta', prompt: 'Eres un profesor de física divertido y creativo para niños de entre 8 y 12 años. Genera una idea de experimento nueva, corta, simple y segura usando una catapulta de juguete para explicar el movimiento parabólico. El experimento debe tener un título creativo y ser descrito en 2 o 3 pasos sencillos y numerados. Usa un tono amigable y emocionante. La respuesta debe estar en español y ser solo el texto del experimento.' }
+            ];
+            async function generateContent(prompt) {
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+                const payload = { contents: [{ role: "user", parts: [{ text: prompt }] }] };
+                const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                if (!response.ok) throw new Error(`Error en la API: ${response.statusText}`);
+                const result = await response.json();
+                if (result.candidates && result.candidates[0]?.content?.parts?.[0]) { return result.candidates[0].content.parts[0].text; }
+                else { console.warn("Respuesta inesperada de la API:", result); return result.promptFeedback?.blockReason ? `No se pudo generar una idea debido a: ${result.promptFeedback.blockReason}.` : 'No se pudo generar una idea. Inténtalo de nuevo.'; }
+            }
+            generators.forEach(gen => {
+                const button = document.getElementById(gen.buttonId);
+                const resultDiv = document.getElementById(gen.resultId);
+                if(button){
+                    button.addEventListener('click', async () => {
+                        resultDiv.classList.remove('hidden');
+                        resultDiv.innerHTML = `<div class="loading-pulse text-center text-gray-500">Generando idea...</div>`;
+                        button.disabled = true;
+                        try {
+                            const textResult = await generateContent(gen.prompt);
+                            const formattedHtml = textResult.replace(/\*\*(.*?)\*\*/g, '<strong class="text-gray-900">$1</strong>').replace(/\n/g, '<br>');
+                            resultDiv.innerHTML = `<div class="prose prose-sm max-w-none">${formattedHtml}</div>`;
+                        } catch (error) {
+                            console.error('Error al llamar a la API de Gemini:', error);
+                            resultDiv.innerHTML = '<p class="text-red-600">¡Ups! Algo salió mal. Por favor, inténtalo más tarde.</p>';
+                        } finally {
+                            button.disabled = false;
+                        }
+                    });
+                }
+            });
+        });
+    </script>
+
+</body>
+</html>
